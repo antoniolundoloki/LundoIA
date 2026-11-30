@@ -127,16 +127,7 @@ header.site-header {
   width: 100%;
   max-width: 25rem;
 }
-/* Contentor principal da tela de login */
-.auth-form-card {
-  min-height: 100dvh; /* Adapta-se ao ecrã real e ao teclado do telemóvel */
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 1.5rem 1rem;
-  overflow-y: auto; /* Permite rolar caso o ecrã seja muito pequeno */
-}
+
 
 .auth-form-card .logo {
   margin-bottom: 2rem;
