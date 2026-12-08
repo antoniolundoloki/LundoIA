@@ -271,20 +271,30 @@
     </section>
 
     <!-- ===================== VIEW: HISTÓRICO ===================== -->
-    <section class="view" data-view="historico" hidden>
-      <div class="page-head">
-        <h1>Histórico</h1>
-        <p>As tuas conversas e a tua atividade de estudo recente na LundoIA.</p>
-      </div>
+<section class="view" data-view="historico" hidden>
+  <div class="page-head">
+    <h1>Histórico</h1>
+    <p>As tuas conversas e a tua atividade de estudo recente na LundoIA.</p>
+  </div>
 
-      <h2 class="history-section-title">Conversas</h2>
-      <p class="history-empty" id="conversations-empty" hidden>Ainda não tens nenhuma conversa — fala com a LundoIA no Chat.</p>
-      <div class="conversations-list" id="conversations-list"></div>
+  <div class="history-section-head">
+    <h2 class="history-section-title">Conversas</h2>
+    <button type="button" class="btn-clear-history" id="btn-clear-conversations" hidden>
+      Eliminar todas
+    </button>
+  </div>
+  <p class="history-empty" id="conversations-empty" hidden>Ainda não tens nenhuma conversa — fala com a LundoIA no Chat.</p>
+  <div class="conversations-list" id="conversations-list"></div>
 
-      <h2 class="history-section-title">Atividade de estudo</h2>
-      <p class="history-empty" id="history-empty" hidden>Ainda não tens atividade — assim que começares a estudar um módulo, aparece aqui.</p>
-      <div class="history-list" id="history-list"></div>
-    </section>
+  <div class="history-section-head">
+    <h2 class="history-section-title">Atividade de estudo</h2>
+    <button type="button" class="btn-clear-history" id="btn-clear-history" hidden>
+      Limpar atividade
+    </button>
+  </div>
+  <p class="history-empty" id="history-empty" hidden>Ainda não tens atividade — assim que começares a estudar um módulo, aparece aqui.</p>
+  <div class="history-list" id="history-list"></div>
+</section>
 
     <!-- ===================== VIEW: PERFIL ===================== -->
     <section class="view" data-view="perfil" hidden>

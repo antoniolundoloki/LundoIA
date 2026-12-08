@@ -7,6 +7,8 @@ const {
   personalizedChat,
   listConversations,
   getConversation,
+  deleteConversation,
+  deleteAllConversations,
 } = require('../controllers/chatController');
 
 const router = express.Router();
@@ -22,7 +24,9 @@ router.post('/public', publicChatRateLimit, upload.array('files'), publicChat);
 
 router.use(requireAuth);
 router.get('/conversations', listConversations);
+router.delete('/conversations', deleteAllConversations);
 router.get('/conversations/:id', getConversation);
+router.delete('/conversations/:id', deleteConversation);
 router.post('/', upload.array('files'), personalizedChat);
 
 module.exports = router;

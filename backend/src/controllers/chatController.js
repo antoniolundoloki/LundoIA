@@ -277,4 +277,70 @@ async function getConversation(req, res, next) {
   }
 }
 
-module.exports = { publicChat, personalizedChat, listConversations, getConversation };
+// DELETE /api/chat/conversations/:id — elimina uma conversa específica do utilizador
+async function deleteConversation(req, res, next) {
+  try {
+    const userId = req.userId;
+    const conversationId = Number(req.params.id);
+
+    if (!Number.isInteger(conversationId) || conversationId <= 0) {
+      return res.status(400).json({ error: 'ID de conversa inválido.' });
+    }
+
+    const [convRows] = await pool.query(
+      'SELECT id FROM chat_conversations WHERE id = :id AND user_id = :userId',
+      { id: conversationId, userId }
+    );
+    if (!convRows[0]) {
+      return res.status(404).json({ error: 'Conversa não encontrada.' });
+    }
+
+    // Apaga primeiro as mensagens da conversa (caso não haja ON DELETE CASCADE)
+    await pool.query(
+      'DELETE FROM chat_messages WHERE conversation_id = :conversationId',
+      { conversationId }
+    );
+
+    await pool.query(
+      'DELETE FROM chat_conversations WHERE id = :id AND user_id = :userId',
+      { id: conversationId, userId }
+    );
+
+    res.json({ deleted: true, conversationId });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// DELETE /api/chat/conversations — elimina todas as conversas do utilizador
+async function deleteAllConversations(req, res, next) {
+  try {
+    const userId = req.userId;
+
+    await pool.query(
+      `DELETE m FROM chat_messages m
+       INNER JOIN chat_conversations c ON c.id = m.conversation_id
+       WHERE c.user_id = :userId`,
+      { userId }
+    );
+
+    await pool.query(
+      'DELETE FROM chat_conversations WHERE user_id = :userId',
+      { userId }
+    );
+
+    res.json({ deletedAll: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+
+module.exports = {
+  publicChat,
+  personalizedChat,
+  listConversations,
+  getConversation,
+  deleteConversation,
+  deleteAllConversations,
+};

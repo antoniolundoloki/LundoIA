@@ -1086,15 +1086,19 @@ function formatRelativeDate(dateString) {
   const weeks = Math.floor(diffDays / 7);
   return weeks === 1 ? '1 semana atrás' : `${weeks} semanas atrás`;
 }
-
 const HISTORY_ICON_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="17" height="17"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>';
 
-// Vai buscar a atividade real de estudo à backend — uma conta recém-criada
-// não tem nenhuma entrada, porque ainda não estudou nada.
+const TRASH_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="15" height="15"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+
+// ==========================================
+// 1. ATIVIDADE DE ESTUDO
+// ==========================================
 async function loadHistory() {
   const list = document.getElementById('history-list');
   const emptyState = document.getElementById('history-empty');
+  const clearBtn = document.getElementById('btn-clear-history');
   if (!list) return;
 
   try {
@@ -1105,9 +1109,12 @@ async function loadHistory() {
     list.innerHTML = '';
     if (!history || history.length === 0) {
       if (emptyState) emptyState.hidden = false;
+      if (clearBtn) clearBtn.hidden = true;
       return;
     }
+
     if (emptyState) emptyState.hidden = true;
+    if (clearBtn) clearBtn.hidden = false;
 
     history.forEach((entry) => {
       const item = document.createElement('a');
@@ -1129,11 +1136,13 @@ async function loadHistory() {
   }
 }
 
-// Vai buscar as conversas de chat do utilizador — cada uma abre no Chat ao
-// ser clicada, via openConversationExternally (lida por initChatPage).
+// ==========================================
+// 2. CONVERSAS DO CHAT (COM ELIMINAR INDIVIDUAL)
+// ==========================================
 async function loadConversations() {
   const list = document.getElementById('conversations-list');
   const emptyState = document.getElementById('conversations-empty');
+  const clearBtn = document.getElementById('btn-clear-conversations');
   if (!list) return;
 
   try {
@@ -1144,9 +1153,12 @@ async function loadConversations() {
     list.innerHTML = '';
     if (!conversations || conversations.length === 0) {
       if (emptyState) emptyState.hidden = false;
+      if (clearBtn) clearBtn.hidden = true;
       return;
     }
+
     if (emptyState) emptyState.hidden = true;
+    if (clearBtn) clearBtn.hidden = false;
 
     conversations.forEach((conv) => {
       const item = document.createElement('a');
@@ -1160,17 +1172,105 @@ async function loadConversations() {
             <p>${conv.last_message ? conv.last_message.slice(0, 80) : 'Sem mensagens'}</p>
           </div>
         </div>
-        <span class="history-item__date">${formatRelativeDate(conv.updated_at)}</span>`;
+        <div class="history-item__actions">
+          <span class="history-item__date">${formatRelativeDate(conv.updated_at)}</span>
+          <button type="button" class="history-item__delete" title="Eliminar conversa" aria-label="Eliminar conversa">
+            ${TRASH_ICON_SVG}
+          </button>
+        </div>`;
+
+      // Abrir conversa ao clicar no item
       item.addEventListener('click', (e) => {
         e.preventDefault();
         openConversationExternally(conv.id);
       });
+
+      // Eliminar conversa individual ao clicar no ícone do lixo
+      const deleteBtn = item.querySelector('.history-item__delete');
+      deleteBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation(); // Impede que abra a conversa ao clicar no botão
+
+        if (!confirm(`Eliminar a conversa "${conv.title}"?`)) return;
+
+        deleteBtn.disabled = true;
+        try {
+          const delRes = await apiFetch(`/chat/conversations/${conv.id}`, {
+            method: 'DELETE',
+          });
+          if (!delRes.ok) return;
+
+          item.remove();
+
+          // Se não sobrou nenhuma conversa na lista, mostra o estado vazio
+          if (list.children.length === 0) {
+            if (emptyState) emptyState.hidden = false;
+            if (clearBtn) clearBtn.hidden = true;
+          }
+        } catch (err) {
+          deleteBtn.disabled = false;
+        }
+      });
+
       list.appendChild(item);
     });
   } catch (err) {
     /* apiFetch já trata do redireccionamento em caso de sessão inválida */
   }
 }
+
+// ==========================================
+// 3. EVENTOS DOS BOTÕES DE ELIMINAR TUDO
+// ==========================================
+function initHistoryActions() {
+  const clearConvBtn = document.getElementById('btn-clear-conversations');
+  const clearHistBtn = document.getElementById('btn-clear-history');
+
+  clearConvBtn?.addEventListener('click', async () => {
+    if (!confirm('Tens a certeza que queres eliminar todas as conversas?')) return;
+
+    clearConvBtn.disabled = true;
+    clearConvBtn.textContent = 'A eliminar...';
+
+    try {
+      const res = await apiFetch('/chat/conversations', { method: 'DELETE' });
+      if (!res.ok) return;
+
+      const list = document.getElementById('conversations-list');
+      const emptyState = document.getElementById('conversations-empty');
+      if (list) list.innerHTML = '';
+      if (emptyState) emptyState.hidden = false;
+      clearConvBtn.hidden = true;
+    } finally {
+      clearConvBtn.disabled = false;
+      clearConvBtn.textContent = 'Eliminar todas';
+    }
+  });
+
+  clearHistBtn?.addEventListener('click', async () => {
+    if (!confirm('Tens a certeza que queres limpar toda a atividade de estudo?')) return;
+
+    clearHistBtn.disabled = true;
+    clearHistBtn.textContent = 'A limpar...';
+
+    try {
+      const res = await apiFetch('/history', { method: 'DELETE' });
+      if (!res.ok) return;
+
+      const list = document.getElementById('history-list');
+      const emptyState = document.getElementById('history-empty');
+      if (list) list.innerHTML = '';
+      if (emptyState) emptyState.hidden = false;
+      clearHistBtn.hidden = true;
+    } finally {
+      clearHistBtn.disabled = false;
+      clearHistBtn.textContent = 'Limpar atividade';
+    }
+  });
+}
+
+// Chama uma vez na inicialização da página
+initHistoryActions();
 
 function initLibrary() {
   const searchInput = document.getElementById('library-search');
