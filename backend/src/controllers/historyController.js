@@ -23,4 +23,23 @@ async function getHistory(req, res, next) {
   }
 }
 
-module.exports = { getHistory };
+// DELETE /api/history — limpa a atividade de estudo do utilizador sem apagar
+// o módulo da sua lista (volta a ficar com last_studied_at a NULL).
+async function clearHistory(req, res, next) {
+  try {
+    const userId = req.userId;
+
+    await pool.query(
+      `UPDATE user_modules
+       SET last_studied_at = NULL
+       WHERE user_id = :userId AND last_studied_at IS NOT NULL`,
+      { userId }
+    );
+
+    res.json({ cleared: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { getHistory, clearHistory };

@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.use(requireAuth);
 router.get('/', getHistory);
+router.delete('/', clearHistory);
 
 module.exports = router;
