@@ -1219,6 +1219,7 @@ async function loadConversations() {
   }
 }
 
+
 // ==========================================
 // 3. EVENTOS DOS BOTÕES DE ELIMINAR TUDO
 // ==========================================

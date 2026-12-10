@@ -30,3 +30,4 @@ router.delete('/conversations/:id', deleteConversation);
 router.post('/', upload.array('files'), personalizedChat);
 
 module.exports = router;
+
